@@ -1,8 +1,8 @@
 // js/main.js
 // Archivo principal. Tres modos de vista (botones o teclas 1, 2 y 3):
-//   1 · Villa        → vista aérea con OrbitControls
+//   1 · Villa        → vista aérea libre con OrbitControls
 //   2 · Exhibición   → los 4 objetos de cerca
-//   3 · Caminar      → recorrido a pie (WASD / flechas + arrastrar para mirar)
+//   3 · Recorrido    → navegación por 10 hotspots (modo principal)
 import * as THREE from 'three';
 import { OrbitControls } from './OrbitControls.js';
 
@@ -11,6 +11,7 @@ import { ArbolNavideno } from './ArbolNavideno.js';
 import { FarolBaston } from './FarolBaston.js';
 import { Corona } from './Corona.js';
 import { Villa } from './Villa.js';
+import { Hotspots } from './Hotspots.js';
 
 // ==========================================
 // 1. ESCENA, CÁMARA Y RENDERER
@@ -31,9 +32,6 @@ document.body.appendChild(renderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
-controls.maxPolarAngle = Math.PI * 0.49;    // no deja pasar por debajo del suelo
-controls.minDistance = 2;
-controls.maxDistance = 150;
 
 // ==========================================
 // 2. LUCES DE NOCHE
@@ -114,110 +112,74 @@ nieve.frustumCulled = false;     // la nieve siempre se dibuja
 scene.add(nieve);
 
 // ==========================================
-// 6. MODO CAMINAR (primera persona)
+// 6. HOTSPOTS DE NAVEGACIÓN
 // ==========================================
-let modoActual = 1;
-let yaw = 0;                // giro a izquierda/derecha
-let pitch = 0;              // mirar arriba/abajo
-const teclas = {};          // teclas que están presionadas
-const ALTURA_OJOS = 1.7;
-const VELOCIDAD = 7;        // unidades por segundo
-const LIMITE = 60;          // hasta dónde se puede caminar
-
-window.addEventListener('keydown', e => {
-    teclas[e.key.toLowerCase()] = true;
-    if (e.key === '1') cambiarModo(1);
-    if (e.key === '2') cambiarModo(2);
-    if (e.key === '3') cambiarModo(3);
-});
-window.addEventListener('keyup', e => {
-    teclas[e.key.toLowerCase()] = false;
-});
-
-// Arrastrar el mouse (o el dedo) para mirar alrededor
-let arrastrando = false;
-let ultimoX = 0;
-let ultimoY = 0;
-renderer.domElement.addEventListener('pointerdown', e => {
-    arrastrando = true;
-    ultimoX = e.clientX;
-    ultimoY = e.clientY;
-});
-window.addEventListener('pointerup', () => { arrastrando = false; });
-window.addEventListener('pointermove', e => {
-    if (modoActual !== 3 || !arrastrando) return;
-    yaw -= (e.clientX - ultimoX) * 0.004;
-    pitch -= (e.clientY - ultimoY) * 0.004;
-    pitch = Math.max(-1.2, Math.min(1.2, pitch));    // no dar maromas
-    ultimoX = e.clientX;
-    ultimoY = e.clientY;
-});
-
-// Botones en pantalla (para celular)
-document.querySelectorAll('#flechas button').forEach(boton => {
-    const tecla = boton.dataset.tecla;
-    boton.addEventListener('pointerdown', () => { teclas[tecla] = true; });
-    boton.addEventListener('pointerup', () => { teclas[tecla] = false; });
-    boton.addEventListener('pointerleave', () => { teclas[tecla] = false; });
-});
-
-function caminar(dt) {
-    let velocidad = VELOCIDAD;
-    if (teclas['shift']) velocidad = VELOCIDAD * 2;
-
-    // hacia dónde mira la cámara en el piso (sin subir ni bajar)
-    const adelanteX = -Math.sin(yaw);
-    const adelanteZ = -Math.cos(yaw);
-    const derechaX = Math.cos(yaw);
-    const derechaZ = -Math.sin(yaw);
-
-    let moverX = 0;
-    let moverZ = 0;
-    if (teclas['w'] || teclas['arrowup']) { moverX += adelanteX; moverZ += adelanteZ; }
-    if (teclas['s'] || teclas['arrowdown']) { moverX -= adelanteX; moverZ -= adelanteZ; }
-    if (teclas['d'] || teclas['arrowright']) { moverX += derechaX; moverZ += derechaZ; }
-    if (teclas['a'] || teclas['arrowleft']) { moverX -= derechaX; moverZ -= derechaZ; }
-
-    camera.position.x += moverX * velocidad * dt;
-    camera.position.z += moverZ * velocidad * dt;
-
-    // no salirse del mapa
-    camera.position.x = Math.max(-LIMITE, Math.min(LIMITE, camera.position.x));
-    camera.position.z = Math.max(-LIMITE, Math.min(LIMITE, camera.position.z));
-    camera.position.y = ALTURA_OJOS;
-
-    camera.rotation.set(pitch, yaw, 0, 'YXZ');
-}
+// Los 10 puntos se editan en js/HotspotsDatos.js
+const hotspots = new Hotspots(camera, controls, renderer.domElement);
+scene.add(hotspots.getObject());
 
 // ==========================================
 // 7. CAMBIO DE MODO
 // ==========================================
+let modoActual = 1;
+
+// Ajustes de OrbitControls según el modo
+function configurarControles(numero) {
+    if (numero === 3) {
+        // Recorrido: se mira alrededor desde el punto donde estás (sin zoom ni desplazamiento)
+        controls.enableZoom = false;
+        controls.enablePan = false;
+        controls.rotateSpeed = -0.35;                // negativo = arrastrar como "mirar alrededor"
+        controls.minDistance = 0;
+        controls.maxDistance = Infinity;
+        controls.minPolarAngle = 0.25;
+        controls.maxPolarAngle = Math.PI - 0.25;
+    } else {
+        // Vista libre: orbitar alrededor de un punto
+        controls.enableZoom = true;
+        controls.enablePan = true;
+        controls.rotateSpeed = 1;
+        controls.minDistance = 2;
+        controls.maxDistance = 150;
+        controls.minPolarAngle = 0;
+        controls.maxPolarAngle = Math.PI * 0.49;     // no deja pasar por debajo del suelo
+    }
+}
+
 function cambiarModo(numero) {
     modoActual = numero;
     villa.visible = (numero !== 2);
     exhibicion.visible = (numero === 2);
-    controls.enabled = (numero !== 3);
-    document.getElementById('flechas').style.display = (numero === 3) ? 'grid' : 'none';
+    configurarControles(numero);
+    hotspots.activar(numero === 3);
+
+    const ayuda = document.getElementById('ayuda');
 
     if (numero === 1) {
+        controls.enabled = true;
         camera.position.set(0, 30, 62);
         controls.target.set(0, 0, 0);
         scene.fog.near = 60;
         scene.fog.far = 170;
+        ayuda.textContent = 'Arrastra para rotar · rueda para acercar · clic derecho para mover';
     }
     if (numero === 2) {
+        controls.enabled = true;
         camera.position.set(499, 6, 23);
         controls.target.set(499, 2.6, 0);
         scene.fog.near = 90;
         scene.fog.far = 200;
+        ayuda.textContent = 'Arrastra para rotar · rueda para acercar · clic derecho para mover';
     }
     if (numero === 3) {
-        yaw = 0;
-        pitch = 0;
-        camera.position.set(0, ALTURA_OJOS, 34);     // empieza en la avenida sur, mirando a la glorieta
-        camera.rotation.set(pitch, yaw, 0, 'YXZ');
-        scene.fog.near = 40;
-        scene.fog.far = 140;
+        scene.fog.near = 70;
+        scene.fog.far = 190;
+        // si ya habíamos estado en un hotspot volvemos a él; si no, empezamos en el 1
+        let inicio = hotspots.indiceActual;
+        if (inicio < 0) inicio = 0;
+        hotspots.indiceActual = -1;
+        hotspots.irA(inicio, true);
+        ayuda.textContent = 'Haz clic en los puntos dorados o usa ◀ ▶ para moverte · arrastra para mirar alrededor';
     }
     controls.update();
 
@@ -230,13 +192,21 @@ document.querySelectorAll('#modos button').forEach(boton => {
     boton.addEventListener('click', () => cambiarModo(Number(boton.dataset.modo)));
 });
 
+window.addEventListener('keydown', e => {
+    if (e.key === '1') cambiarModo(1);
+    if (e.key === '2') cambiarModo(2);
+    if (e.key === '3') cambiarModo(3);
+    if (modoActual === 3 && e.key === 'ArrowRight') hotspots.siguiente();
+    if (modoActual === 3 && e.key === 'ArrowLeft') hotspots.anterior();
+});
+
 window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-cambiarModo(1);
+cambiarModo(3);       // la villa abre en el modo Recorrido (hotspots)
 
 // ==========================================
 // 8. ANIMACIÓN
@@ -247,9 +217,8 @@ function animar() {
     requestAnimationFrame(animar);
     const dt = Math.min(reloj.getDelta(), 0.1);
 
-    if (modoActual === 3) {
-        caminar(dt);
-    }
+    // Hotspots: vuelo de cámara y animación de los marcadores
+    hotspots.actualizar(dt);
 
     // Nieve: cae y se queda alrededor de la cámara
     nieve.position.x = camera.position.x;
@@ -264,7 +233,10 @@ function animar() {
 
     coronaEx.rotation.y += dt * 0.5;        // la corona gira en la exhibición
 
-    controls.update();
+    // Mientras la cámara vuela, los controles no deben moverla
+    if (controls.enabled) {
+        controls.update();
+    }
     renderer.render(scene, camera);
 }
 animar();
