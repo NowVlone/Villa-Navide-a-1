@@ -17,20 +17,31 @@
             border-radius: 8px; padding: 8px 14px; font-size: 14px; cursor: pointer;
         }
         #modos button.activo { background: #c9a227; color: #1a1a1a; }
-        #flechas {
-            position: fixed; bottom: 24px; right: 24px; display: none;
-            grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 56px); gap: 6px;
-            touch-action: none; user-select: none;
-        }
-        #flechas button {
-            background: rgba(12, 18, 38, 0.7); color: #ffe7b3; border: 1px solid #c9a227;
-            border-radius: 10px; font-size: 22px; touch-action: none;
-        }
-        #flechas .arriba { grid-column: 2; grid-row: 1; }
-        #flechas .izq { grid-column: 1; grid-row: 2; }
-        #flechas .abajo { grid-column: 2; grid-row: 2; }
-        #flechas .der { grid-column: 3; grid-row: 2; }
         canvas { touch-action: none; }
+        #info {
+            position: fixed; top: 60px; left: 12px; max-width: 320px; display: none;
+            background: rgba(12, 18, 38, 0.82); color: #ffe7b3; border: 1px solid #c9a227;
+            border-radius: 12px; padding: 12px 16px; font-family: system-ui, sans-serif;
+        }
+        #info-contador { font-size: 12px; opacity: 0.7; letter-spacing: 0.04em; text-transform: uppercase; }
+        #info h2 { margin: 4px 0 6px; font-size: 20px; color: #ffc83d; }
+        #info p { margin: 0; font-size: 14px; line-height: 1.4; color: #e8e2d0; }
+        #hotspots-barra {
+            position: fixed; bottom: 36px; left: 50%; transform: translateX(-50%);
+            display: none; flex-wrap: wrap; justify-content: center; gap: 6px;
+            max-width: 92vw; font-family: system-ui, sans-serif;
+        }
+        #hotspots-barra button {
+            min-width: 40px; height: 40px; background: rgba(12, 18, 38, 0.8); color: #ffe7b3;
+            border: 1px solid #c9a227; border-radius: 10px; font-size: 15px; cursor: pointer;
+        }
+        #hotspots-barra button.activo { background: #c9a227; color: #1a1a1a; font-weight: bold; }
+        @media (max-width: 600px) {
+            #info { max-width: calc(100vw - 24px); padding: 8px 12px; }
+            #info h2 { font-size: 16px; }
+            #info p { font-size: 12px; }
+            #hotspots-barra button { min-width: 34px; height: 34px; font-size: 13px; }
+        }
         #ayuda {
             position: fixed; bottom: 10px; left: 12px; color: #cdd6f4; opacity: 0.75;
             font: 12px system-ui, sans-serif; pointer-events: none;
@@ -41,15 +52,15 @@
     <div id="modos">
         <button data-modo="1">1 · Villa</button>
         <button data-modo="2">2 · Exhibición</button>
-        <button data-modo="3">3 · Caminar</button>
+        <button data-modo="3">3 · Recorrido</button>
     </div>
-    <div id="flechas">
-        <button class="arriba" data-tecla="w">▲</button>
-        <button class="izq" data-tecla="a">◀</button>
-        <button class="abajo" data-tecla="s">▼</button>
-        <button class="der" data-tecla="d">▶</button>
+    <div id="info">
+        <div id="info-contador"></div>
+        <h2 id="info-titulo"></h2>
+        <p id="info-texto"></p>
     </div>
-    <div id="ayuda">Vista 1 y 2: arrastra para rotar · rueda para acercar · clic derecho para mover &nbsp;|&nbsp; Caminar: W A S D (o flechas) + arrastrar para mirar · Shift corre</div>
+    <div id="hotspots-barra"></div>
+    <div id="ayuda"></div>
 
     <script type="importmap">
         {
