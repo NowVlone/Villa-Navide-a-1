@@ -131,12 +131,20 @@ export class Hotspots {
             this.grupo.add(marcador);
         });
     }
-
-    // ------------------------------------------------------------
+// ------------------------------------------------------------
     // 2. Barra de botones de abajo: ◀ 1 2 3 ... 10 ▶
     // ------------------------------------------------------------
     crearBarra() {
         this.barra = document.getElementById('hotspots-barra');
+        this.info = document.getElementById('info');
+        this.infoContador = document.getElementById('info-contador');
+        this.infoTitulo = document.getElementById('info-titulo');
+        this.infoTexto = document.getElementById('info-texto');
+
+        if (!this.barra) {
+            console.warn('El elemento HTML #hotspots-barra no fue encontrado en el DOM.');
+            return;
+        }
 
         const anterior = document.createElement('button');
         anterior.textContent = '◀';
@@ -158,11 +166,6 @@ export class Hotspots {
         siguiente.title = 'Hotspot siguiente';
         siguiente.addEventListener('click', () => this.siguiente());
         this.barra.appendChild(siguiente);
-
-        this.info = document.getElementById('info');
-        this.infoContador = document.getElementById('info-contador');
-        this.infoTitulo = document.getElementById('info-titulo');
-        this.infoTexto = document.getElementById('info-texto');
     }
 
     // ------------------------------------------------------------
@@ -278,35 +281,34 @@ export class Hotspots {
         this.controls.update();
     }
 
-    // ------------------------------------------------------------
+   // ------------------------------------------------------------
     // 5. Tarjeta de información y botones
     // ------------------------------------------------------------
     mostrarInfo(indice) {
         const datos = HOTSPOTS[indice];
-        this.infoContador.textContent = 'Hotspot ' + (indice + 1) + ' de ' + HOTSPOTS.length;
-        this.infoTitulo.textContent = datos.titulo;
-        this.infoTexto.textContent = datos.texto;
+        if (this.infoContador) this.infoContador.textContent = 'Hotspot ' + (indice + 1) + ' de ' + HOTSPOTS.length;
+        if (this.infoTitulo) this.infoTitulo.textContent = datos.titulo;
+        if (this.infoTexto) this.infoTexto.textContent = datos.texto;
 
         this.botones.forEach((boton, i) => {
             boton.classList.toggle('activo', i === indice);
         });
     }
 
-    // ------------------------------------------------------------
+   // ------------------------------------------------------------
     // 6. Mostrar / ocultar todo el sistema (solo existe en el modo Recorrido)
     // ------------------------------------------------------------
     activar(encendido) {
         this.activo = encendido;
         this.grupo.visible = encendido;
-        this.barra.style.display = encendido ? 'flex' : 'none';
-        this.info.style.display = encendido ? 'block' : 'none';
+        if (this.barra) this.barra.style.display = encendido ? 'flex' : 'none';
+        if (this.info) this.info.style.display = encendido ? 'block' : 'none';
         this.canvas.style.cursor = encendido ? 'grab' : 'default';
         if (!encendido) {
             this.volando = false;
             this.vuelo = null;
         }
     }
-
     // ------------------------------------------------------------
     // 7. Se llama en cada cuadro de la animación
     // ------------------------------------------------------------
